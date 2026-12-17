@@ -1,167 +1,248 @@
-body {
-    background-color: #0a0a23;
-    color: white;
-}
+@import url("base.css");
 
-.card {
-    background-color: #1c1c3a;
-    color: white;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.card:hover {
-    transform: translateY(-10px);
-    /* Hace que la tarjeta se levante */
-    box-shadow: 0 10px 20px rgba(255, 255, 255, 0.3);
-    /* Agrega sombra */
-}
-
-.card-img-top {
-    height: 200px;
-    object-fit: cover;
-}
-
-.card-body {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-header {
-    margin: 20px;
-}
-
-/* Estilo para los filtros */
-#filtroTitulo,
-#filtroFecha,
-#filtroMedia {
-    border-radius: 5px;
-    /* Bordes redondeados */
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    /* Sombra ligera */
-    transition: all 0.3s ease;
-    /* Transición suave */
-}
-
-#filtroTitulo:focus,
-#filtroFecha:focus,
-#filtroMedia:focus {
-    border-color: #6c757d;
-    /* Cambia el color del borde cuando está enfocado */
-    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-    /* Resaltado sutil */
-}
-
-.form-select,
-.form-control {
-    padding: 10px;
-}
-
-/* ---- Modal ---- */
-.modal {
-    display: none;
-    position: fixed;
-    z-index: 1000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(5px);
-    justify-content: center;
-    align-items: center;
-}
-
-/* Modal Content */
-.modal-content {
-    background-color: #fefefe;
-    margin: auto;
-    padding: 20px;
-    border: 1px solid #888;
-    width: 80%;
-    max-width: 500px;
-    border-radius: 12px;
-    box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.3);
-    animation: fadeIn 0.3s ease-in-out;
-    text-align: center;
-
-}
-
-/* ---- Botón de cerrar ---- */
-.close {
-    float: right;
-    font-size: 28px;
-    font-weight: bold;
-    cursor: pointer;
-    color: #333;
-    transition: 0.3s;
-}
-
-.close:hover {
-    color: red;
-}
-
-
-/* ---- Animación de entrada ---- */
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(-20px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* ---- Galería de Favoritos ---- */
-.gallery {
+.cabecera {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-    margin-top: 15px;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 48px;
+    padding-bottom: 28px;
 }
 
-/* ---- Botón de favoritos ---- */
-.btn-favoritos {
-    background-color: #ffcc00;
-    color: #000;
-    padding: 10px 20px;
-    font-size: 16px;
-    font-weight: bold;
-    border: none;
-    border-radius: 30px;
-    cursor: pointer;
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    box-shadow: 0px 5px 10px rgba(0, 0, 0, 0.2);
-    transition: transform 0.2s;
+.cabecera h1 {
+    font-size: clamp(2.75rem, 8vw, 4.5rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin: 0 0 8px;
 }
 
-.btn-favoritos:hover {
-    transform: scale(1.1);
+.cabecera p {
+    color: var(--suave);
+    font-size: 1.1rem;
+    margin: 0;
 }
 
-.btn-fav {
-    background-color: #ff9800;
+.btn-favoritos,
+.btn-mas {
+    background: var(--amarillo);
+    color: #14142e;
+    border: 0;
+    border-radius: 999px;
+    font-weight: 700;
+    padding: 12px 22px;
+}
+
+.btn-favoritos:hover,
+.btn-mas:hover {
+    background: #ffdd55;
+}
+
+.btn-mas {
+    display: block;
+    margin: 32px auto 64px;
+}
+
+/* ---- Filtros ---- */
+.filtros {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 12px;
+}
+
+.filtros .form-control,
+.filtros .form-select {
+    background-color: var(--panel);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    color: var(--texto);
+    color-scheme: dark;
+    padding: 12px 16px;
+}
+
+.filtros .form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23b3b1d1' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    padding-right: 40px;
+}
+
+.filtros .form-control::placeholder {
+    color: var(--suave);
+}
+
+.filtros .form-control:focus,
+.filtros .form-select:focus {
+    border-color: var(--amarillo);
+    box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.25);
+}
+
+.resumen {
+    color: var(--suave);
+    margin: 20px 0 12px;
+    min-height: 1.5em;
+}
+
+/* ---- Tarjetas ---- */
+.rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 18px;
+    padding-bottom: 32px;
+}
+
+.tarjeta {
+    position: relative;
+    border-radius: 20px;
+    /* El color del tipo principal tiñe toda la tarjeta */
+    background: color-mix(in srgb, var(--tipo, var(--panel)) 26%, var(--panel));
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.tarjeta:hover {
+    transform: translateY(-6px);
+    background: color-mix(in srgb, var(--tipo, var(--panel)) 40%, var(--panel));
+}
+
+.tarjeta a {
+    display: block;
+    height: 100%;
+    padding: 18px;
+    border-radius: inherit;
+}
+
+.tarjeta img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
     margin-bottom: 10px;
-    color: white;
+    transition: transform 0.2s ease;
 }
 
-.favoritos-flotante {
-    position: fixed;
-    /* Fija el botón en la pantalla */
-    top: 80px;
-    /* Ajusta la distancia desde el top para que quede justo debajo del navbar */
-    left: 20px;
-    /* Distancia desde la parte izquierda de la pantalla */
-    z-index: 1050;
-    /* Asegura que el botón esté por encima de otros elementos */
+.tarjeta:hover img {
+    transform: scale(1.06);
+}
+
+.tarjeta .numero {
+    color: var(--texto);
+    opacity: 0.8;
+    font-size: 0.9rem;
+}
+
+.tarjeta h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0 0 10px;
+}
+
+.tarjeta .corazon {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+.tarjeta-carga {
+    min-height: 320px;
+    animation: latido 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes latido {
+    to {
+        opacity: 0.45;
+    }
+}
+
+/* ---- Modal de favoritos ---- */
+.ventana-favoritos {
+    width: min(480px, calc(100vw - 32px));
+    max-height: 80vh;
+    background: var(--panel);
+    color: var(--texto);
+    border: 1px solid var(--borde);
+    border-radius: 20px;
+    padding: 20px;
+}
+
+.ventana-favoritos::backdrop {
+    background: rgba(5, 5, 20, 0.75);
+}
+
+.ventana-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.ventana-cabecera h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.close {
+    width: 44px;
+    height: 44px;
+    background: none;
+    border: 0;
+    color: var(--texto);
+    font-size: 1.8rem;
+    line-height: 1;
+}
+
+.gallery {
+    display: grid;
+    gap: 10px;
+}
+
+.favorito {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--tipo) 26%, var(--panel));
+    padding: 8px 12px;
+}
+
+.favorito a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    font-weight: 600;
+}
+
+.favorito button {
+    background: none;
+    border: 0;
+    color: var(--texto);
+    padding: 10px;
+    text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+    .cabecera {
+        padding-top: 28px;
+    }
+
+    .filtros {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .filtros .form-control {
+        grid-column: 1 / -1;
+    }
+
+    .rejilla {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .tarjeta a {
+        padding: 12px;
+    }
+
+    .tarjeta h2 {
+        font-size: 1.1rem;
+    }
 }

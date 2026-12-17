@@ -1,58 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NASA</title>
-    <link rel="shortcut icon" href="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/NASA_logo.svg/1200px-NASA_logo.svg.png" type="image/x-icon">
+    <title>Pokédex</title>
+    <link rel="icon" type="image/svg+xml" href="img/pokeball.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/home.css">
-
 </head>
 
 <body>
 
-    <header class="text-center p-4">
-        <h1>🌌 NASA Explorer</h1>
-        <p>Descubre el universo con imagenes astronomicas de la NASA</p>
+    <header class="container cabecera">
+        <div>
+            <h1>Pokédex</h1>
+            <p>Busca entre todos los Pokémon, del primero al último.</p>
+        </div>
+        <!-- Boton de abrir el modal -->
+        <button type="button" class="btn-favoritos" id="myBtn">Favoritos <span id="totalFavoritos">0</span></button>
     </header>
 
-    <!-- Trigger/Boton de abrir el modal -->
-    <button class="btn btn-warning mb-5 ms-4 favoritos-flotante" id="myBtn">Favoritos ❤</button>
+    <main class="container">
+        <!-- Filtros -->
+        <div class="filtros">
+            <input type="search" id="buscarTexto" class="form-control" placeholder="Nombre o número" aria-label="Buscar por nombre o número">
+            <select id="filtroTipo" class="form-select" aria-label="Filtrar por tipo">
+                <option value="">Todos los tipos</option>
+            </select>
+            <select id="filtroGeneracion" class="form-select" aria-label="Filtrar por generación">
+                <option value="">Todas las regiones</option>
+            </select>
+        </div>
+
+        <p id="resumen" class="resumen" role="status"></p>
+
+        <div class="rejilla" id="contenedorTarjetas"></div>
+
+        <button type="button" class="btn-mas" id="cargarMas" hidden>Mostrar más</button>
+    </main>
 
     <!-- El Modal -->
-    <div id="myModal" class="modal">
-        <!-- Contenido del Modal -->
-        <div class="modal-content" id="modal-content">
-            <span class="close">&times;</span>
-            <h4 class="text-black">Favoritos 💛</h4>
-            <div id="favoritesGallery" class="gallery"></div>
+    <dialog id="myModal" class="ventana-favoritos" aria-labelledby="tituloFavoritos">
+        <div class="ventana-cabecera">
+            <h2 id="tituloFavoritos">Favoritos</h2>
+            <button type="button" class="close" aria-label="Cerrar">&times;</button>
         </div>
-    </div>
-    
-    <div class="container">
-        <div class="row mb-4 justify-content-center">
-            <div class="col-md-3 mb-2">
-                <input type="text" id="buscarTexto" class="form-control" placeholder="Buscar por título">
-            </div>
-            <div class="col-md-3 mb-2">
-                <input type="date" id="filtroFecha" class="form-control">
-            </div>
-            <div class="col-md-3 mb-2">
-                <select id="filtroMedia" class="form-select font-bold">
-                    <option value="">Todos</option>
-                    <option value="image">Imagen</option>
-                    <option value="video">Video</option>
-                </select>
-            </div>
-        </div>
+        <div id="favoritesGallery" class="gallery"></div>
+    </dialog>
 
-        <div class="row" id="contenedorTarjetas"></div>
-    </div>
-
+    <script src="javascript/comun.js"></script>
     <script src="javascript/home.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 
 </html>

@@ -1,143 +1,192 @@
-
 // Seleccion de elementos del DOM para trabajar con ellos a traves de javascript
-let contenedorTarjetas = document.getElementById("contenedorTarjetas") // Seleccion del contendor de tarjetas en el DOM
-let buscarTexto = document.getElementById("buscarTexto") // Seleccion del elemento en el DOM con el id=buscarTexto
-let filtroFecha = document.getElementById("filtroFecha")
-let filtroMedia = document.getElementById("filtroMedia")
-const apiKey = 'pSDNoJHIUc7nmlEu3qpE1jTg2mCHOt75KBdRzafy' // Reemplázar con la clave de la API de la NASA
-const gallery = document.getElementById('gallery')
-const favoritesModal = document.getElementById('myModal')
-const favoritesGallery = document.getElementById('favoritesGallery')
-const openFavoritesBtn = document.getElementById('myBtn')
-const closeModalBtn = document.querySelector('.close')
+const contenedorTarjetas = document.getElementById("contenedorTarjetas");
+const buscarTexto = document.getElementById("buscarTexto");
+const filtroTipo = document.getElementById("filtroTipo");
+const filtroGeneracion = document.getElementById("filtroGeneracion");
+const resumen = document.getElementById("resumen");
+const cargarMas = document.getElementById("cargarMas");
+const favoritesModal = document.getElementById("myModal");
+const favoritesGallery = document.getElementById("favoritesGallery");
+const openFavoritesBtn = document.getElementById("myBtn");
+const totalFavoritos = document.getElementById("totalFavoritos");
+const closeModalBtn = document.querySelector(".close");
+
+// Cada region agrupa un rango de numeros de la Pokedex
+const GENERACIONES = [
+  { region: "Kanto", desde: 1, hasta: 151 },
+  { region: "Johto", desde: 152, hasta: 251 },
+  { region: "Hoenn", desde: 252, hasta: 386 },
+  { region: "Sinnoh", desde: 387, hasta: 493 },
+  { region: "Teselia", desde: 494, hasta: 649 },
+  { region: "Kalos", desde: 650, hasta: 721 },
+  { region: "Alola", desde: 722, hasta: 809 },
+  { region: "Galar e Hisui", desde: 810, hasta: 905 },
+  { region: "Paldea", desde: 906, hasta: Infinity },
+];
+
+const POR_PAGINA = 24;
 
 // Variables Universales
-let eventos = []
+let pokemones = []; // [{ id, nombre, tipos }]
+let filtrados = [];
+let visibles = POR_PAGINA;
 
-
-// Función para obtener datos de la API de la NASA
+// Obtener los datos: una solicitud con todos los nombres y una por cada tipo,
+// en lugar de mas de mil solicitudes (una por Pokemon)
 async function cargarDatos() {
-    
-    // Clave de acceso a la API de la NASA (necesaria para hacer solicitudes)
-    const apiKey = "pSDNoJHIUc7nmlEu3qpE1jTg2mCHOt75KBdRzafy"
+  resumen.textContent = "Cargando Pokémon…";
+  contenedorTarjetas.innerHTML = '<div class="tarjeta tarjeta-carga"></div>'.repeat(12);
 
-    // URL de la API con la clave incluida y la cantidad de imágenes a obtener (9 en este caso)
-    const url = `https://api.nasa.gov/planetary/apod?api_key=${apiKey}&count=9`
+  try {
+    const [especies, ...tipos] = await Promise.all([
+      pedir(`${API}/pokemon-species?limit=2000`),
+      ...Object.keys(TIPOS).map((tipo) => pedir(`${API}/type/${tipo}`)),
+    ]);
 
-    // Hacer la solicitud a la API con la funcion fetch y esperar la respuesta
-    const response = await fetch(url)
+    const tiposPorId = {};
+    tipos.forEach((tipo) => {
+      tipo.pokemon.forEach(({ slot, pokemon }) => {
+        const id = idDesdeUrl(pokemon.url);
+        (tiposPorId[id] ||= [])[slot - 1] = tipo.name;
+      });
+    });
 
-    // Convertir la respuesta a formato JSON (un formato de datos que se puede usar con JavaScript)
-    eventos = await response.json()
+    pokemones = especies.results.map((especie) => {
+      const id = idDesdeUrl(especie.url);
+      return { id, nombre: especie.name, tipos: (tiposPorId[id] || []).filter(Boolean) };
+    });
 
-    // Guardar los datos obtenidos en el almacenamiento local del navegador (localStorage)
-    // Esto permite que los datos se guarden temporalmente en la computadora del usuario
-    localStorage.setItem('eventosNASA', JSON.stringify(eventos))
-
-    // Llamar a la función que muestra graficamente los datos obtenidos de la API (en este caso en forma de tarjetas)
-    mostrarTarjetas(eventos, contenedorTarjetas);
+    filtrarPokemones();
+  } catch (error) {
+    console.error(error);
+    resumen.textContent = "";
+    contenedorTarjetas.innerHTML = `
+      <div class="aviso">
+        <p>No se pudo cargar la Pokédex. Revisa tu conexión.</p>
+        <button type="button" class="btn-mas" onclick="cargarDatos()">Reintentar</button>
+      </div>`;
+  }
 }
 
 // Funcion para mostrar los datos obtenidos de la API en formato de tarjetas
-function mostrarTarjetas(arreglo, contenedor) {
-    contenedor.innerHTML = ''
+function crearTarjeta(pokemon) {
+  const nombre = formatoNombre(pokemon.nombre);
+  const tarjeta = document.createElement("article");
+  tarjeta.className = "tarjeta";
+  tarjeta.style.setProperty("--tipo", colorTipo(pokemon.tipos[0]));
+  tarjeta.innerHTML = `
+    <a href="details.html?id=${pokemon.id}">
+      <img src="${urlImagen(pokemon.id)}" alt="" loading="lazy" width="475" height="475">
+      <span class="numero">${formatoNumero(pokemon.id)}</span>
+      <h2>${nombre}</h2>
+      <span class="tipos">${etiquetasTipo(pokemon.tipos)}</span>
+    </a>
+    <button type="button" class="corazon"></button>`;
 
-    if (arreglo.length === 0) {
-        const mensaje = document.createElement('div')
-        mensaje.className = 'text-center text-light fs-5'
-        mensaje.innerText = 'No se encontraron coincidencias. Prueba con otra busqueda'
-        contenedor.appendChild(mensaje)
-    }
-
-    arreglo.forEach(item => {
-        contenedor.innerHTML += `
-            <div class="col-md-4 mb-3">
-                <div class="card p-2">
-                    <img src="${item.url}" class="card-img-top" alt="${item.title}">
-                    <div class="card-body">
-                        <h5 class="card-title">${item.title}</h5>
-                        <p>Date: ${item.date}</p>
-                        <p class="media-type">Media type: ${item.media_type}</p>
-                        <button class="btn btn-fav" onclick="addToFavorites('${item.url}', '${item.title}')">❤</button>
-                        <a href="./details.html?id=${item.date}" class="btn btn-info">Details</a>                    
-                    </div>
-                </div>
-            </div>
-        `
-    })
+  const corazon = tarjeta.querySelector(".corazon");
+  pintarCorazon(corazon, pokemon);
+  corazon.addEventListener("click", () => {
+    alternarFavorito(pokemon);
+    pintarCorazon(corazon, pokemon);
+    totalFavoritos.textContent = favorites.length;
+  });
+  return tarjeta;
 }
 
-// Funcion para filtrar los eventos según los criterios ingresados
-function filtrarEventos() {
+function mostrarTarjetas() {
+  cargarMas.hidden = visibles >= filtrados.length;
 
-    // Declarar las variables con lo valores ingresados por el usuario en el html
-    let texto = buscarTexto.value.toLowerCase()
-    let fecha = filtroFecha.value
-    let tipoMedia = filtroMedia.value
+  if (filtrados.length === 0) {
+    resumen.textContent = "";
+    contenedorTarjetas.innerHTML =
+      '<p class="aviso">Ningún Pokémon coincide. Prueba con otro nombre, tipo o región.</p>';
+    return;
+  }
 
-    let eventosFiltrados = eventos.filter(evento => {
-        let coincideTexto = evento.title.toLowerCase().includes(texto)
-        let coincideFecha = fecha === "" || evento.date === fecha
-        let coincideMedia = tipoMedia === "" || evento.media_type === tipoMedia
-
-        return coincideTexto && coincideFecha && coincideMedia
-    })
-    mostrarTarjetas(eventosFiltrados, contenedorTarjetas)
+  resumen.textContent = `${Math.min(visibles, filtrados.length)} de ${filtrados.length} Pokémon`;
+  contenedorTarjetas.replaceChildren(...filtrados.slice(0, visibles).map(crearTarjeta));
 }
 
-//Agregar tarjetas a a la seccion de favoritos, y esta seccion se guardara temporalmente en el localStorage
-function addToFavorites(url, title) {
-    if (!favorites.some(fav => fav.url === url)) {
-        favorites.push({ url, title })
-        localStorage.setItem('favorites', JSON.stringify(favorites))
-    }
-}
+// Funcion para filtrar los Pokemon según los criterios ingresados
+function filtrarPokemones() {
+  const texto = buscarTexto.value.trim().toLowerCase().replace(/^#/, "");
+  const numero = /^\d+$/.test(texto) ? Number(texto) : null;
+  const tipo = filtroTipo.value;
+  const generacion = GENERACIONES[filtroGeneracion.value];
 
-// Recuperar las tarjetas de favoritos que se guardaron en el localStorage
-let favorites = JSON.parse(localStorage.getItem('favorites')) || []
+  filtrados = pokemones.filter((pokemon) => {
+    const coincideTexto =
+      numero !== null
+        ? pokemon.id === numero
+        : formatoNombre(pokemon.nombre).toLowerCase().includes(texto) || pokemon.nombre.includes(texto);
+    const coincideTipo = tipo === "" || pokemon.tipos.includes(tipo);
+    const coincideGeneracion =
+      !generacion || (pokemon.id >= generacion.desde && pokemon.id <= generacion.hasta);
+
+    return coincideTexto && coincideTipo && coincideGeneracion;
+  });
+
+  visibles = POR_PAGINA;
+  mostrarTarjetas();
+}
 
 // Funcion para mostrar el contenido del Modal de Favoritos
 function showFavorites() {
-    favoritesGallery.innerHTML = '' // Limpia la galería de favoritos
+  totalFavoritos.textContent = favorites.length;
 
-    if (favorites.length === 0) {
-        // Si no hay favoritos, mostrar un mensaje
-        favoritesGallery.innerHTML = `<p class="text-center text-black fs-5">No hay elementos agregados en favoritos.</p>`;
-    } else {
-        favorites.forEach(fav => {
-            const card = document.createElement('div')
-            card.classList.add('card')
-            card.innerHTML = `
-                <img src="${fav.url}" alt="${fav.title}">
-                <p>${fav.title}</p>
-                <button onclick="removeFromFavorites('${fav.url}')">Eliminar</button>
-            `
-            favoritesGallery.appendChild(card)
-        })
-    }
+  if (favorites.length === 0) {
+    favoritesGallery.innerHTML =
+      '<p class="aviso">Aún no tienes favoritos. Toca el corazón de un Pokémon para guardarlo aquí.</p>';
+  } else {
+    favoritesGallery.replaceChildren(
+      ...favorites.map((fav) => {
+        const nombre = formatoNombre(fav.nombre);
+        const fila = document.createElement("div");
+        fila.className = "favorito";
+        fila.style.setProperty("--tipo", colorTipo(fav.tipos[0]));
+        fila.innerHTML = `
+          <a href="details.html?id=${fav.id}">
+            <img src="${urlImagen(fav.id)}" alt="" width="64" height="64">
+            <span>${nombre}</span>
+          </a>
+          <button type="button" aria-label="Quitar ${nombre} de favoritos">Quitar</button>`;
+        fila.querySelector("button").addEventListener("click", () => removeFromFavorites(fav));
+        return fila;
+      }),
+    );
+  }
 
-    favoritesModal.style.display = 'block' // Muestra el Modal
+  if (!favoritesModal.open) favoritesModal.showModal();
 }
-
 
 //Funcion para eliminar tarjetas de favoritos
-function removeFromFavorites(url) {
-    favorites = favorites.filter(fav => fav.url !== url) // Filtra la lista, eliminando la imagen seleccionada
-    localStorage.setItem('favorites', JSON.stringify(favorites)) // Actualiza el localStorage
-    showFavorites() // Vuelve a mostrar los favoritos actualizados
+function removeFromFavorites(fav) {
+  alternarFavorito(fav);
+  showFavorites();
+  if (pokemones.length) mostrarTarjetas(); // Actualiza los corazones de las tarjetas
 }
 
-// Eventos para los filtros y evento para mostrar la informacion al cargar la pagina
-window.addEventListener('load', cargarDatos) // Al cargar el evento load en window (cargar pagina), se hace el llamado a la funcion cargarDatos
-buscarTexto.addEventListener('input', filtrarEventos)
-filtroFecha.addEventListener('input', filtrarEventos)
-filtroMedia.addEventListener('change', filtrarEventos)
+// Rellenar las opciones de los filtros
+Object.entries(TIPOS).forEach(([tipo, { nombre }]) => filtroTipo.add(new Option(nombre, tipo)));
+GENERACIONES.forEach(({ region }, i) => filtroGeneracion.add(new Option(region, i)));
+totalFavoritos.textContent = favorites.length;
 
-// Eventos para mostrar y ocultar el Modal
-openFavoritesBtn.addEventListener('click', showFavorites)
-closeModalBtn.addEventListener('click', () => favoritesModal.style.display = 'none')
-window.addEventListener('click', (e) => {
-    if (e.target === favoritesModal) {
-        favoritesModal.style.display = 'none'
-    }
-})
+// Eventos para los filtros y evento para mostrar la informacion al cargar la pagina
+window.addEventListener("load", cargarDatos);
+buscarTexto.addEventListener("input", filtrarPokemones);
+filtroTipo.addEventListener("change", filtrarPokemones);
+filtroGeneracion.addEventListener("change", filtrarPokemones);
+cargarMas.addEventListener("click", () => {
+  const primeraNueva = visibles;
+  visibles += POR_PAGINA;
+  mostrarTarjetas();
+  // Mantener el foco del teclado en la primera tarjeta nueva
+  contenedorTarjetas.children[primeraNueva]?.querySelector("a").focus({ preventScroll: true });
+});
+
+// Eventos para mostrar y ocultar el Modal (la tecla Escape ya la maneja <dialog>)
+openFavoritesBtn.addEventListener("click", showFavorites);
+closeModalBtn.addEventListener("click", () => favoritesModal.close());
+favoritesModal.addEventListener("click", (e) => {
+  if (e.target === favoritesModal) favoritesModal.close();
+});
