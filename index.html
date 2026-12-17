@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pokédex</title>
-    <link rel="icon" type="image/svg+xml" href="img/pokeball.svg">
+    <title>Asteroides</title>
+    <link rel="icon" type="image/svg+xml" href="img/asteroide.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/home.css">
@@ -15,8 +15,8 @@
 
     <header class="container cabecera">
         <div>
-            <h1>Pokédex</h1>
-            <p>Busca entre todos los Pokémon, del primero al último.</p>
+            <h1>Asteroides</h1>
+            <p>Los que pasan cerca de la Tierra esta semana, según la NASA.</p>
         </div>
         <!-- Boton de abrir el modal -->
         <button type="button" class="btn-favoritos" id="myBtn">Favoritos <span id="totalFavoritos">0</span></button>
@@ -25,12 +25,12 @@
     <main class="container">
         <!-- Filtros -->
         <div class="filtros">
-            <input type="search" id="buscarTexto" class="form-control" placeholder="Nombre o número" aria-label="Buscar por nombre o número">
+            <input type="search" id="buscarTexto" class="form-control" placeholder="Nombre del asteroide" aria-label="Buscar por nombre">
             <select id="filtroTipo" class="form-select" aria-label="Filtrar por tipo">
                 <option value="">Todos los tipos</option>
             </select>
-            <select id="filtroGeneracion" class="form-select" aria-label="Filtrar por generación">
-                <option value="">Todas las regiones</option>
+            <select id="filtroFecha" class="form-select" aria-label="Filtrar por fecha">
+                <option value="">Todas las fechas</option>
             </select>
         </div>
 
