@@ -1,110 +1,125 @@
 const contenedor = document.getElementById("details-contenedor");
 
-const ESTADISTICAS = {
-  hp: "PS",
-  attack: "Ataque",
-  defense: "Defensa",
-  "special-attack": "At. especial",
-  "special-defense": "Def. especial",
-  speed: "Velocidad",
-};
-const MAXIMO_ESTADISTICA = 255; // Valor mas alto posible de una estadistica base
-
-// Buscar la version en español de un texto de la API (o en ingles si no existe)
-function enEspanol(lista) {
-  const buscar = (idioma) => lista.filter((x) => x.language.name === idioma).pop();
-  return buscar("es") || buscar("en");
-}
+const ACERCAMIENTOS = 6; // Cantidad de proximos acercamientos a mostrar
 
 function mostrarAviso(texto) {
   contenedor.innerHTML = `
     <div class="aviso">
       <p>${texto}</p>
-      <a href="index.html" class="btn-back">Volver a la Pokédex</a>
+      <a href="index.html" class="btn-back">Volver a los asteroides</a>
     </div>`;
 }
 
 async function cargarDetalles() {
-  const id = Number(new URLSearchParams(window.location.search).get("id"));
-  if (!Number.isInteger(id) || id < 1) {
-    mostrarAviso("Ese Pokémon no existe.");
+  const id = new URLSearchParams(window.location.search).get("id");
+  if (!/^\d+$/.test(id)) {
+    mostrarAviso("Ese asteroide no existe.");
     return;
   }
 
   contenedor.innerHTML = '<p class="aviso" role="status">Cargando…</p>';
 
   try {
-    const [pokemon, especie] = await Promise.all([
-      pedir(`${API}/pokemon/${id}`),
-      pedir(`${API}/pokemon-species/${id}`),
-    ]);
-    const habilidades = await Promise.all(pokemon.abilities.map((h) => pedir(h.ability.url)));
-    mostrarDetalles(pokemon, especie, habilidades);
+    mostrarDetalles(await pedir(`neo/${id}`));
   } catch (error) {
     console.error(error);
     mostrarAviso(
-      error.status === 404 ? "Ese Pokémon no existe." : "No se pudo cargar este Pokémon. Revisa tu conexión.",
+      error.status === 404
+        ? "Ese asteroide no existe."
+        : "No se pudo cargar este asteroide. Puede ser tu conexión o la API de la NASA.",
     );
   }
 }
 
-function mostrarDetalles(pokemon, especie, habilidades) {
-  const { id } = pokemon;
-  const datos = { id, nombre: especie.name, tipos: pokemon.types.map((t) => t.type.name) };
-  const nombre = formatoNombre(especie.name);
-  const descripcion = enEspanol(especie.flavor_text_entries)?.flavor_text.replace(/\s+/g, " ") || "";
-  const nombresHabilidades = [...new Set(habilidades.map((h) => enEspanol(h.names)?.name || formatoNombre(h.name)))];
-  const decimal = (n) => (n / 10).toLocaleString("es"); // La API da decimetros y hectogramos
+// Distancia a la Tierra medida en veces la distancia a la Luna
+function formatoLunas(acercamiento) {
+  const lunas = Number(acercamiento.miss_distance.lunar);
+  return lunas.toLocaleString("es", { maximumFractionDigits: lunas < 100 ? 1 : 0 });
+}
 
-  document.title = `${nombre} | Pokédex`;
+function describir(proximo, esPeligroso) {
+  const paso = proximo
+    ? `Pasará a ${formatoDistancia(proximo.miss_distance.kilometers)} de la Tierra el ${formatoFecha(proximo.close_approach_date, { day: "numeric", month: "long", year: "numeric" })}, unas ${formatoLunas(proximo)} veces la distancia a la Luna.`
+    : "La NASA no tiene registrado ningún próximo acercamiento a la Tierra.";
+  const aviso = esPeligroso
+    ? " Se considera potencialmente peligroso por su tamaño y la cercanía de su órbita, no porque se espere un impacto."
+    : "";
+  return paso + aviso;
+}
+
+function mostrarDetalles(item) {
+  const datos = resumirAsteroide(item);
+  const { id } = datos;
+  const nombre = formatoNombre(item.name);
+  const { estimated_diameter_min: min, estimated_diameter_max: max } = item.estimated_diameter.meters;
+  const orbita = item.orbital_data;
+
+  // Desde el inicio del dia de hoy (UTC), para incluir los que pasan hoy
+  const hoy = new Date().toISOString().slice(0, 10);
+  const proximos = item.close_approach_data
+    .filter((a) => a.orbiting_body === "Earth" && a.close_approach_date >= hoy)
+    .sort((a, b) => a.epoch_date_close_approach - b.epoch_date_close_approach)
+    .slice(0, ACERCAMIENTOS);
+  const masLejano = Math.max(...proximos.map((a) => Number(a.miss_distance.lunar)));
+
+  // Enlaces segun el orden de la pagina de inicio
+  const lista = JSON.parse(localStorage.getItem("listaAsteroides")) || [];
+  const posicion = lista.indexOf(id);
+  const anterior = lista[posicion - 1];
+  const siguiente = posicion >= 0 ? lista[posicion + 1] : undefined;
+
+  document.title = `${nombre} | Asteroides`;
   contenedor.style.setProperty("--tipo", colorTipo(datos.tipos[0]));
   contenedor.innerHTML = `
     <nav class="navegacion">
-      <a href="index.html" class="btn-back">Volver a la Pokédex</a>
+      <a href="index.html" class="btn-back">Volver a los asteroides</a>
       <span>
-        ${id > 1 ? `<a href="details.html?id=${id - 1}">Anterior</a>` : ""}
-        <a href="details.html?id=${id + 1}" id="siguiente">Siguiente</a>
+        ${anterior ? `<a href="details.html?id=${anterior}">Anterior</a>` : ""}
+        ${siguiente ? `<a href="details.html?id=${siguiente}">Siguiente</a>` : ""}
       </span>
     </nav>
 
     <article class="ficha">
       <div class="retrato">
-        <img id="imagen" src="${urlImagen(id)}" alt="${nombre}" width="475" height="475">
-        <button type="button" id="variocolor" aria-pressed="false">Ver variocolor</button>
+        <img id="imagen" src="${urlImagen(datos)}" alt="Ilustración de ${nombre}" width="475" height="475">
+        <button type="button" id="comparar" aria-pressed="false">Comparar tamaño</button>
       </div>
 
       <div class="info">
         <div class="titulo">
           <div>
-            <span class="numero">${formatoNumero(id)}</span>
+            <span class="numero">#${id}</span>
             <h1>${nombre}</h1>
           </div>
           <button type="button" class="corazon" id="corazon"></button>
         </div>
         <span class="tipos">${etiquetasTipo(datos.tipos)}</span>
-        <p class="descripcion">${descripcion}</p>
+        <p class="descripcion">${describir(proximos[0], item.is_potentially_hazardous_asteroid)}</p>
 
         <dl class="datos">
-          <div><dt>Categoría</dt><dd>${enEspanol(especie.genera)?.genus || "Sin datos"}</dd></div>
-          <div><dt>Altura</dt><dd>${decimal(pokemon.height)} m</dd></div>
-          <div><dt>Peso</dt><dd>${decimal(pokemon.weight)} kg</dd></div>
-          <div><dt>Habilidades</dt><dd>${nombresHabilidades.join(", ")}</dd></div>
+          <div><dt>Diámetro estimado</dt><dd>${formatoMetros(min)} a ${formatoMetros(max)}</dd></div>
+          <div><dt>Velocidad</dt><dd>${proximos[0] ? `${Math.round(proximos[0].relative_velocity.kilometers_per_hour).toLocaleString("es")} km/h` : "Sin datos"}</dd></div>
+          <div><dt>Vuelta al Sol</dt><dd>${orbita?.orbital_period ? `${Math.round(orbita.orbital_period).toLocaleString("es")} días` : "Sin datos"}</dd></div>
+          <div><dt>Primera observación</dt><dd>${orbita?.first_observation_date ? formatoFecha(orbita.first_observation_date, { day: "numeric", month: "short", year: "numeric" }) : "Sin datos"}</dd></div>
         </dl>
 
-        <h2>Estadísticas base</h2>
+        ${
+          proximos.length
+            ? `<h2>Distancia en próximos acercamientos (Luna = 1)</h2>
         <dl class="estadisticas">
-          ${pokemon.stats
-            .filter((s) => ESTADISTICAS[s.stat.name])
+          ${proximos
             .map(
-              (s) => `
+              (a) => `
             <div>
-              <dt>${ESTADISTICAS[s.stat.name]}</dt>
-              <dd>${s.base_stat}</dd>
-              <span class="barra" aria-hidden="true"><span style="width:${(s.base_stat / MAXIMO_ESTADISTICA) * 100}%"></span></span>
+              <dt>${formatoFecha(a.close_approach_date, { day: "numeric", month: "short", year: "numeric" })}</dt>
+              <dd>${formatoLunas(a)}</dd>
+              <span class="barra" aria-hidden="true"><span style="width:${(a.miss_distance.lunar / masLejano) * 100}%"></span></span>
             </div>`,
             )
             .join("")}
-        </dl>
+        </dl>`
+            : ""
+        }
       </div>
     </article>`;
 
@@ -115,17 +130,12 @@ function mostrarDetalles(pokemon, especie, habilidades) {
     pintarCorazon(corazon, datos);
   });
 
-  const variocolor = document.getElementById("variocolor");
-  variocolor.addEventListener("click", () => {
-    const activo = variocolor.getAttribute("aria-pressed") !== "true";
-    variocolor.setAttribute("aria-pressed", activo);
-    document.getElementById("imagen").src = urlImagen(id, activo);
+  const comparar = document.getElementById("comparar");
+  comparar.addEventListener("click", () => {
+    const activo = comparar.getAttribute("aria-pressed") !== "true";
+    comparar.setAttribute("aria-pressed", activo);
+    document.getElementById("imagen").src = activo ? urlComparacion(datos) : urlImagen(datos);
   });
-
-  // Ocultar "Siguiente" en el ultimo Pokemon
-  pedir(`${API}/pokemon-species?limit=1`)
-    .then(({ count }) => (document.getElementById("siguiente").hidden = id >= count))
-    .catch(() => {});
 }
 
 document.addEventListener("DOMContentLoaded", cargarDetalles);
